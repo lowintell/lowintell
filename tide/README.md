@@ -2,6 +2,8 @@
 
 My Quickshell shell for Hyprland (0.57, Lua config) on Gentoo. Colours follow the wallpaper.
 
+![Tide: dashboard (SUPER+D) open from the top, with kitty and fastfetch](preview.png)
+
 | Folder | Goes in |
 |---|---|
 | `quickshell/` | `~/.config/quickshell` (run with `qs`) |
