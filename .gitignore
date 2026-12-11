@@ -1,3 +1,6 @@
 /*
-!/someconfigs/
 !/.gitignore
+!/README.md
+!/someconfigs/
+!/gentoo-configs-for-hyprland/
+!/tide/

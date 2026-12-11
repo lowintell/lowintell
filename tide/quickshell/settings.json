@@ -1,0 +1,157 @@
+{
+    "bar": {
+        "background": "glass",
+        "height": 32,
+        "opacity": 0.6,
+        "position": "top",
+        "showEmptyWorkspaces": true,
+        "songScroll": "off",
+        "style": "floating",
+        "widgets": [
+            {
+                "id": "workspaces",
+                "section": "left"
+            },
+            {
+                "id": "window",
+                "section": "right"
+            },
+            {
+                "id": "media",
+                "section": "left"
+            },
+            {
+                "id": "clock",
+                "section": "center"
+            },
+            {
+                "id": "tray",
+                "section": "right"
+            },
+            {
+                "id": "network",
+                "section": "right"
+            },
+            {
+                "id": "bluetooth",
+                "section": "right"
+            },
+            {
+                "id": "volume",
+                "section": "right"
+            },
+            {
+                "id": "battery",
+                "section": "right"
+            },
+            {
+                "id": "notifications",
+                "section": "right"
+            },
+            {
+                "id": "power",
+                "section": "off"
+            }
+        ],
+        "workspaces": 5
+    },
+    "dashboard": {
+        "cards": [
+            {
+                "id": "clock",
+                "on": true
+            },
+            {
+                "id": "weather",
+                "on": true
+            },
+            {
+                "id": "system",
+                "on": true
+            },
+            {
+                "id": "calendar",
+                "on": true
+            },
+            {
+                "id": "media",
+                "on": true
+            },
+            {
+                "id": "notifications",
+                "on": false
+            }
+        ],
+        "edge": "top",
+        "size": 320,
+        "weatherCity": "",
+        "weatherUnits": "c"
+    },
+    "general": {
+        "animations": true,
+        "font": "JetBrainsMono Nerd Font",
+        "fontSize": 13,
+        "opacity": 0.86,
+        "radius": 14,
+        "use24h": true
+    },
+    "lock": {
+        "blur": true,
+        "showMedia": true
+    },
+    "media": {
+        "preferredPlayer": "firefox",
+        "rotateArt": true,
+        "visualizer": true,
+        "visualizerBars": 64,
+        "visualizerFps": 30
+    },
+    "modules": {
+        "bar": true,
+        "dashboard": true,
+        "lockscreen": true,
+        "media": true,
+        "notifications": true,
+        "osd": true,
+        "quickSettings": true,
+        "wallpaper": true
+    },
+    "notifications": {
+        "appTimeouts": false,
+        "dnd": false,
+        "historyLimit": 50,
+        "maxPopups": 4,
+        "position": "top-right",
+        "timeout": 4
+    },
+    "power": {
+        "balanced": "balanced",
+        "performance": "throughput-performance",
+        "saver": "powersave"
+    },
+    "theme": {
+        "applyBtop": true,
+        "applyDiscord": true,
+        "applyFastfetch": true,
+        "applyHyprland": true,
+        "applyKitty": true,
+        "applyNvim": true,
+        "applyRofi": true,
+        "applyStarship": true,
+        "applyWlogout": true,
+        "contrast": 0,
+        "discordOpacity": 0.6,
+        "mode": "wallpaper",
+        "preset": "Driftwood",
+        "scheme": "scheme-tonal-spot",
+        "sourceIndex": 0
+    },
+    "wallpaper": {
+        "current": "/home/lowintel/Pictures/wallpapers/wallhaven-421k8g.jpg",
+        "directory": "/home/lowintel/Pictures/wallpapers",
+        "duration": 1.2,
+        "followColors": true,
+        "fps": 60,
+        "transition": "random"
+    }
+}
