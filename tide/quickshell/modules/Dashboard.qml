@@ -163,7 +163,7 @@ PanelWindow {
                             id: card
                             width: parent.width
                             sourceComponent: ({ clock: clockCard, calendar: calendarCard, weather: weatherCard,
-                                system: systemCard, media: mediaCard, notifications: notifCard })[slot.modelData.id] || null
+                                system: systemCard, media: mediaCard, notifications: notifCard, build: buildCard })[slot.modelData.id] || null
                             opacity: slot.dragging ? 0.9 : 1
                             scale: slot.dragging ? 1.03 : 1
                             Behavior on scale { NumberAnimation { duration: Theme.anim } }
@@ -250,7 +250,7 @@ PanelWindow {
                     Rectangle {
                         required property var modelData
                         readonly property string name: ({ clock: "Clock", calendar: "Calendar", weather: "Weather",
-                            system: "System", media: "Now playing", notifications: "Notifications" })[modelData.id] || modelData.id
+                            system: "System", media: "Now playing", notifications: "Notifications", build: "Portage" })[modelData.id] || modelData.id
                         height: 30
                         width: chip.implicitWidth + 20
                         radius: 15
@@ -538,6 +538,212 @@ PanelWindow {
                 visible: NotifService.count > 4
                 text: "+" + (NotifService.count - 4) + " more in the notification centre"
                 color: Theme.textDim; font.pixelSize: Theme.fontSize - 2
+            }
+        }
+    }
+
+    // Portage: what emerge is building right now, or how the last update went
+    Component {
+        id: buildCard
+        DCard {
+            id: bc
+            title: "Portage"
+            readonly property var n: BuildService.now
+            readonly property var l: BuildService.last
+            readonly property bool busy: BuildService.busy
+            readonly property bool building: busy && n.started > 0
+            // ticks once a second, only while something is building and the dashboard is open
+            property real clock: Date.now() / 1000
+            Timer { interval: 1000; repeat: true; running: bc.busy; onTriggered: bc.clock = Date.now() / 1000 }
+            function ago(t) {
+                const d = Date.now() / 1000 - t;
+                if (d < 60) return "just now";
+                if (d < 3600) return Math.floor(d / 60) + "m ago";
+                if (d < 86400) return Math.floor(d / 3600) + "h ago";
+                return Qt.formatDateTime(new Date(t * 1000), "ddd d MMM, " + (Settings.general.use24h ? "HH:mm" : "h:mm AP"));
+            }
+            // share of a package that's probably done, from how long it usually takes
+            function part(a) { return a.avg > 0 ? Math.min(0.97, (bc.clock - a.start) / a.avg) : 0; }
+
+            Label {
+                visible: !BuildService.readable
+                Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.textDim
+                text: "Can't read /var/log/emerge.log. Your user needs to be in the portage group."
+            }
+
+            // ---- syncing ----
+            RowLayout {
+                visible: bc.busy && bc.n.sync !== ""
+                spacing: 8
+                Icon {
+                    id: syncIcon
+                    icon: "sync"; size: 20; color: Theme.accent
+                    // a separate animation (not "on rotation"), so it only runs while syncing
+                    RotationAnimation {
+                        target: syncIcon; property: "rotation"
+                        running: bc.busy && bc.n.sync !== ""
+                        from: 360; to: 0; duration: 1600; loops: Animation.Infinite
+                    }
+                }
+                Label { text: bc.n ? "Syncing " + bc.n.sync + "…" : "" }
+            }
+
+            // ---- building ----
+            RowLayout {
+                visible: bc.building
+                Layout.fillWidth: true
+                Rectangle {
+                    id: pulseDot
+                    width: 8; height: 8; radius: 4; color: Theme.accent
+                    SequentialAnimation {
+                        running: bc.building; loops: Animation.Infinite
+                        NumberAnimation { target: pulseDot; property: "opacity"; to: 0.25; duration: 700 }
+                        NumberAnimation { target: pulseDot; property: "opacity"; to: 1; duration: 700 }
+                    }
+                }
+                Label { text: "Updating"; font.bold: true; Layout.fillWidth: true }
+                Label { text: bc.n ? bc.n.done + " of " + bc.n.total + " done" : ""; color: Theme.textDim }
+            }
+            Rectangle {
+                visible: bc.building
+                Layout.fillWidth: true
+                implicitHeight: 6; radius: 3
+                color: Theme.overlay
+                Rectangle {
+                    height: parent.height; radius: 3; color: Theme.accent
+                    width: !bc.building ? 0 : parent.width * Math.min(1,
+                        (bc.n.done + bc.n.active.reduce((s, a) => s + bc.part(a), 0)) / Math.max(1, bc.n.total))
+                    Behavior on width { NumberAnimation { duration: Theme.anim * 2 } }
+                }
+            }
+            Repeater {
+                model: bc.building ? bc.n.active : []
+                ColumnLayout {
+                    id: pk
+                    required property var modelData
+                    readonly property real took: bc.clock - modelData.start
+                    readonly property string cat: modelData.atom.split("/")[0]
+                    readonly property string name: modelData.atom.split("/").slice(1).join("/")
+                    Layout.fillWidth: true
+                    Layout.topMargin: 4
+                    spacing: 3
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Label { text: pk.name; font.bold: true; font.pixelSize: Theme.fontSize + 2; elide: Text.ElideRight; Layout.fillWidth: true }
+                        Label { text: "#" + pk.modelData.index; color: Theme.muted; font.pixelSize: Theme.fontSize - 2 }
+                    }
+                    Label { text: pk.cat; color: Theme.muted; font.pixelSize: Theme.fontSize - 2 }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Label { text: pk.modelData.phase; color: Theme.accent }
+                        Label { text: "· " + BuildService.duration(pk.took); color: Theme.textDim; Layout.fillWidth: true }
+                        Label {
+                            color: pk.modelData.avg > 0 && pk.took > pk.modelData.avg * 1.25 ? Theme.warn : Theme.textDim
+                            font.pixelSize: Theme.fontSize - 1
+                            text: pk.modelData.avg < 0 ? ""
+                                : pk.modelData.avg === 0 ? "first build"
+                                : pk.took < pk.modelData.avg ? "~" + BuildService.duration(pk.modelData.avg - pk.took) + " left"
+                                : "taking longer than usual"
+                        }
+                    }
+                    Rectangle {
+                        visible: pk.modelData.avg > 0
+                        Layout.fillWidth: true
+                        implicitHeight: 4; radius: 2
+                        color: Theme.overlay
+                        Rectangle {
+                            height: parent.height; radius: 2
+                            color: Theme.secondary
+                            width: parent.width * bc.part(pk.modelData)
+                            Behavior on width { NumberAnimation { duration: Theme.anim * 2 } }
+                        }
+                    }
+                    Label {
+                        visible: pk.modelData.avg > 0
+                        text: "usually takes " + BuildService.duration(pk.modelData.avg)
+                        color: Theme.muted; font.pixelSize: Theme.fontSize - 2
+                    }
+                }
+            }
+            Label {
+                visible: bc.building && bc.n.command !== ""
+                Layout.fillWidth: true
+                text: bc.n ? "emerge " + bc.n.command : ""
+                elide: Text.ElideRight
+                color: Theme.muted; font.pixelSize: Theme.fontSize - 2
+            }
+
+            // ---- not running: how the last update went ----
+            RowLayout {
+                visible: !bc.busy && BuildService.readable
+                Layout.fillWidth: true
+                spacing: 10
+                readonly property int code: bc.l ? bc.l.code : -2
+                Icon {
+                    size: 26
+                    icon: parent.code === 0 ? "check_circle" : parent.code === 130 ? "pause_circle" : parent.code === -2 ? "inventory_2" : "error"
+                    color: parent.code === 0 ? Theme.accent : parent.code === 130 || parent.code === -2 ? Theme.textDim : Theme.urgent
+                }
+                ColumnLayout {
+                    spacing: 1
+                    Layout.fillWidth: true
+                    Label {
+                        font.bold: true
+                        text: !bc.l ? "No builds in the log yet"
+                            : bc.l.code === 0 ? "Last update finished"
+                            : bc.l.code === 130 ? "Last update was stopped"
+                            : bc.l.code === -1 ? "Last update ended unexpectedly"
+                            : "Last update failed"
+                    }
+                    Label {
+                        visible: !!bc.l
+                        Layout.fillWidth: true; wrapMode: Text.Wrap
+                        color: Theme.textDim; font.pixelSize: Theme.fontSize - 1
+                        text: !bc.l ? ""
+                            : (bc.l.code === 0 ? bc.l.done + (bc.l.done === 1 ? " package" : " packages") : bc.l.done + " of " + bc.l.total + " packages")
+                              + " · took " + BuildService.duration(bc.l.end - bc.l.start) + " · " + bc.ago(bc.l.end)
+                    }
+                }
+            }
+            // a failed package: where its log is
+            ColumnLayout {
+                visible: !bc.busy && !!bc.l && bc.l.failed !== "" && bc.l.code !== 130
+                Layout.fillWidth: true
+                spacing: 2
+                Label { text: bc.l ? bc.l.failed : ""; color: Theme.urgent; font.bold: true; Layout.fillWidth: true; elide: Text.ElideRight }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label {
+                        Layout.fillWidth: true; elide: Text.ElideMiddle
+                        text: bc.l && bc.l.failed ? BuildService.buildLog(bc.l.failed) : ""
+                        color: Theme.textDim; font.pixelSize: Theme.fontSize - 2
+                    }
+                    IconButton {
+                        id: copyLog
+                        property bool copied: false
+                        icon: copied ? "check" : "content_copy"; implicitWidth: 28; implicitHeight: 28
+                        onClicked: { Quickshell.execDetached(["wl-copy", BuildService.buildLog(bc.l.failed)]); copied = true; copiedReset.restart(); }
+                        Timer { id: copiedReset; interval: 1500; onTriggered: copyLog.copied = false }
+                    }
+                }
+            }
+            Label {
+                visible: !bc.busy && BuildService.lastSync > 0
+                text: "Repositories synced " + bc.ago(BuildService.lastSync)
+                color: Theme.textDim; font.pixelSize: Theme.fontSize - 2
+            }
+
+            // ---- recently built ----
+            readonly property var recent: (bc.busy ? (bc.n ? bc.n.recent : []) : (bc.l ? bc.l.recent : [])).slice(0, 4)
+            Label { visible: bc.recent.length > 0; Layout.topMargin: 4; text: "Recently built"; color: Theme.muted; font.pixelSize: Theme.fontSize - 2 }
+            Repeater {
+                model: bc.recent
+                RowLayout {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    Label { text: modelData.atom.split("/").pop(); elide: Text.ElideRight; Layout.fillWidth: true; font.pixelSize: Theme.fontSize - 1 }
+                    Label { text: BuildService.duration(modelData.secs); color: Theme.textDim; font.pixelSize: Theme.fontSize - 1 }
+                }
             }
         }
     }

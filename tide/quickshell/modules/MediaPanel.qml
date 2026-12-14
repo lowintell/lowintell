@@ -13,6 +13,17 @@ Popout {
     contentWidth: 400
     contentHeight: col.implicitHeight + 32
 
+    // equalizer (Firefox only), top-right corner
+    IconButton {
+        z: 2
+        anchors.top: parent.top
+        anchors.right: parent.right
+        implicitWidth: 32; implicitHeight: 32
+        icon: "equalizer"
+        active: Settings.media.eqEnabled
+        onClicked: UiState.open("equalizer")
+    }
+
     ColumnLayout {
         id: col
         width: parent.width

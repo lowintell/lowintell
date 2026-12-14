@@ -15,10 +15,13 @@ import qs.modules.settings
 
 ShellRoot {
     // Singletons start lazily; touch the ones that must run from the start.
-    Component.onCompleted: [Paths.cache, ThemeService.status, WallpaperService.current, NotifService.count, LockService.locked]
+    Component.onCompleted: [Paths.cache, ThemeService.status, WallpaperService.current, NotifService.count, LockService.locked, BuildService.enabled, EqService.enabled]
 
     LazyLoader { active: Settings.modules.bar; Bar {} }
     LazyLoader { active: Settings.modules.media; MediaPanel {} }
+    LazyLoader { active: Settings.modules.media; EqPanel {} }
+    LazyLoader { active: Settings.modules.clipboard; ClipboardPanel {} }
+    LazyLoader { active: Settings.modules.launcher; LauncherPanel {} }
     LazyLoader { active: Settings.modules.quickSettings; QuickSettings {} }
     LazyLoader { active: Settings.modules.notifications; NotificationCenter {} }
     LazyLoader { active: Settings.modules.notifications; NotificationPopups {} }

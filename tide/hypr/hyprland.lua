@@ -33,7 +33,7 @@ hl.monitor({
 -- Set programs that you use
 local terminal = "kitty"
 local fileManager = "nautilus"
-local menu = "rofi -show drun"
+local menu = "qs ipc call shell toggle launcher" -- Tide launcher (was: rofi -show drun)
 
 -------------------
 ---- AUTOSTART ----
@@ -50,8 +50,7 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("wl-paste --type text --watch cliphist store")
 	hl.exec_cmd("wl-paste --type image --watch cliphist store")
 	hl.exec_cmd("hypridle &")
-	-- Tide shell on the Intel iGPU (Mesa) so the NVIDIA card can stay asleep (only affects qs)
-	hl.exec_cmd("env __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json qs &")
+	hl.exec_cmd("qs &") -- Tide shell
 	hl.exec_cmd("gentoo-pipewire-launcher")
 end)
 
@@ -277,7 +276,7 @@ hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit")) -- dwindle only
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ mode = 0 }))
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("grimblast copy area"))
-hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("sh ~/.config/rofi/scripts/clipboard.sh")) -- clipboard history (Alt+D delete, Alt+Shift+D clear)
+hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("qs ipc call shell toggle clipboard")) -- clipboard history (Tide panel)
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("qs ipc call lock lock"))
 -- Move focus with mainMod + arrow keys
 hl.bind(mainMod .. " + left", hl.dsp.focus({ direction = "left" }))

@@ -46,7 +46,7 @@ ColumnLayout {
                 required property var modelData
                 required property int index
                 readonly property var names: ({ clock: "Clock & greeting", calendar: "Calendar", weather: "Weather",
-                    system: "System (CPU, temperature, fan, memory, disk)", media: "Now playing", notifications: "Notifications" })
+                    system: "System (CPU, temperature, fan, memory, disk)", media: "Now playing", notifications: "Notifications", build: "Portage (what emerge is building)" })
                 Layout.fillWidth: true
                 spacing: 8
                 Label { text: crow.names[crow.modelData.id] || crow.modelData.id; Layout.fillWidth: true; color: crow.modelData.on ? Theme.text : Theme.muted }
@@ -55,6 +55,12 @@ ColumnLayout {
                 Toggle { checked: crow.modelData.on; onToggled: v => Settings.setCard(crow.modelData.id, v) }
             }
         }
+    }
+    Section {
+        title: "Portage"
+        visible: Settings.modules.dashboard
+        SettingRow { label: "Notify when an update ends"; hint: "A notification when emerge finishes or a package fails to build. Nothing for Ctrl+C."
+            Toggle { checked: Settings.dashboard.buildNotify; onToggled: v => Settings.dashboard.buildNotify = v } }
     }
     Section {
         title: "Weather"

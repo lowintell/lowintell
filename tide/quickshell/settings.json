@@ -56,10 +56,15 @@
         "workspaces": 5
     },
     "dashboard": {
+        "buildNotify": true,
         "cards": [
             {
-                "id": "clock",
+                "id": "media",
                 "on": true
+            },
+            {
+                "id": "calendar",
+                "on": false
             },
             {
                 "id": "weather",
@@ -70,15 +75,15 @@
                 "on": true
             },
             {
-                "id": "calendar",
-                "on": true
-            },
-            {
-                "id": "media",
-                "on": true
-            },
-            {
                 "id": "notifications",
+                "on": false
+            },
+            {
+                "id": "build",
+                "on": true
+            },
+            {
+                "id": "clock",
                 "on": false
             }
         ],
@@ -95,20 +100,40 @@
         "radius": 14,
         "use24h": true
     },
+    "launcher": {
+        "iconTheme": "char-white"
+    },
     "lock": {
         "blur": true,
         "showMedia": true
     },
     "media": {
+        "eqEnabled": false,
+        "eqGains": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+        ],
+        "eqPreset": "flat",
         "preferredPlayer": "firefox",
         "rotateArt": true,
         "visualizer": true,
         "visualizerBars": 64,
-        "visualizerFps": 30
+        "visualizerFps": 30,
+        "visualizerSource": "firefox"
     },
     "modules": {
         "bar": true,
+        "clipboard": true,
         "dashboard": true,
+        "launcher": true,
         "lockscreen": true,
         "media": true,
         "notifications": true,
@@ -139,15 +164,15 @@
         "applyRofi": true,
         "applyStarship": true,
         "applyWlogout": true,
-        "contrast": 0,
+        "contrast": -0.2,
         "discordOpacity": 0.6,
         "mode": "wallpaper",
         "preset": "Driftwood",
         "scheme": "scheme-tonal-spot",
-        "sourceIndex": 0
+        "sourceIndex": 4
     },
     "wallpaper": {
-        "current": "/home/lowintel/Pictures/wallpapers/wallhaven-421k8g.jpg",
+        "current": "/home/lowintel/Pictures/wallpapers/wallhaven-0qyy1l.jpg",
         "directory": "/home/lowintel/Pictures/wallpapers",
         "duration": 1.2,
         "followColors": true,

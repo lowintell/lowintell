@@ -18,7 +18,9 @@ ColumnLayout {
                 { key: "quickSettings", label: "Quick settings", hint: "Wi-Fi, Bluetooth, volume, brightness (SUPER+A)" },
                 { key: "lockscreen", label: "Lockscreen", hint: "When off, hypridle falls back to swaylock" },
                 { key: "osd", label: "Volume OSD", hint: "Pop-up when the volume changes" },
-                { key: "dashboard", label: "Dashboard", hint: "Clock, calendar, weather, system stats, media and notifications (SUPER+D)" }
+                { key: "dashboard", label: "Dashboard", hint: "Clock, calendar, weather, system stats, media and notifications (SUPER+D)" },
+                { key: "clipboard", label: "Clipboard history", hint: "Search, copy and delete past copies, with image previews (SUPER+V)" },
+                { key: "launcher", label: "App launcher", hint: "Search and open apps, quick maths, shut down, icon themes (SUPER+R)" }
             ]
             SettingRow {
                 id: mrow

@@ -12,7 +12,13 @@ Singleton {
     id: root
 
     readonly property int bars: Settings.media.visualizerBars
-    readonly property bool wanted: Settings.media.visualizer && MediaService.playing && UiState.panel === "media"
+    // "Firefox only": cava captures Firefox's own output stream (PipeWire node "Firefox")
+    // instead of everything sent to your speakers/headphones
+    readonly property bool firefoxOnly: Settings.media.visualizerSource === "firefox"
+    // In "Firefox only" mode, music from another player (mpv, Spotify...) can't be heard
+    // anyway, so cava isn't started at all (and doesn't keep retrying)
+    readonly property bool playerOk: !firefoxOnly || MediaService.identity.toLowerCase().indexOf("firefox") >= 0
+    readonly property bool wanted: Settings.media.visualizer && MediaService.playing && playerOk && UiState.panel === "media"
     property var values: zeros(bars)
     readonly property bool running: proc.running
     signal frame()     // every cava frame; the spinning art steps on it so both redraw together
@@ -28,7 +34,7 @@ Singleton {
         "autosens = 1",
         "[input]",
         "method = pipewire",
-        "source = auto",
+        "source = " + (firefoxOnly ? "Firefox" : "auto"),
         "[output]",
         "method = raw",
         "raw_target = /dev/stdout",
@@ -48,10 +54,26 @@ Singleton {
         if (proc.running) { proc.running = false; restart.start(); }
     }
     Timer { id: restart; interval: 100; onTriggered: if (root.wanted) proc.running = true }
+    // Firefox only has an audio stream while it's playing (and may recreate it between
+    // tracks); without one cava exits, so try again in a moment
+    Timer { id: retry; interval: 2000; onTriggered: if (root.wanted && !proc.running) proc.running = true }
+    // Firefox may swap its audio stream when the track changes, and cava (told not to wander
+    // off to other sources) wouldn't follow: reconnect on every new song
+    Connections {
+        target: MediaService
+        function onTitleChanged() {
+            if (root.firefoxOnly && proc.running) { proc.running = false; restart.start(); }
+        }
+    }
 
     Process {
         id: proc
-        command: ["sh", "-c", 'printf "%s" "$1" > "$2" && exec cava -p "$2"', "sh", root.conf, Paths.runtime + "/cava.conf"]
+        // In Firefox-only mode PIPEWIRE_PROPS stops PipeWire from linking cava to the default
+        // input (your microphone!) when Firefox has no stream: it stays unconnected and exits.
+        command: ["sh", "-c", '[ -n "$3" ] && export PIPEWIRE_PROPS="$3"; printf "%s" "$1" > "$2" && exec cava -p "$2"', "sh",
+            root.conf, Paths.runtime + "/cava.conf",
+            root.firefoxOnly ? "{ node.dont-fallback = true node.dont-reconnect = true node.dont-move = true }" : ""]
+        onExited: if (root.wanted) { root.values = root.zeros(root.bars); retry.restart(); }
         stdout: SplitParser {
             onRead: line => {
                 const parts = line.split(";");
@@ -67,6 +89,7 @@ Singleton {
                 root.frame();
             }
         }
-        stderr: StdioCollector { onStreamFinished: if (text.trim()) console.warn("cava:", text.trim()) }
+        // "stream not connected" just means Firefox isn't making sound right now
+        stderr: StdioCollector { onStreamFinished: if (text.trim() && !(root.firefoxOnly && text.indexOf("not connected") >= 0)) console.warn("cava:", text.trim()) }
     }
 }

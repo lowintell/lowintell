@@ -16,6 +16,7 @@ Singleton {
     property alias general: adapter.general
     property alias modules: adapter.modules
     property alias dashboard: adapter.dashboard
+    property alias launcher: adapter.launcher
     property alias bar: adapter.bar
     property alias theme: adapter.theme
     property alias wallpaper: adapter.wallpaper
@@ -26,7 +27,8 @@ Singleton {
 
     readonly property var defaultCards: [
         { id: "clock", on: true }, { id: "calendar", on: true }, { id: "weather", on: true },
-        { id: "system", on: true }, { id: "media", on: true }, { id: "notifications", on: true }
+        { id: "system", on: true }, { id: "media", on: true }, { id: "notifications", on: true },
+        { id: "build", on: true }
     ]
     function setCard(id, on) { dashboard.cards = dashboard.cards.map(x => ({ id: x.id, on: x.id === id ? on : x.on })); }
     // drag and drop on the dashboard: put card `id` where card `targetId` is
@@ -106,6 +108,13 @@ Singleton {
                 property bool lockscreen: true
                 property bool osd: true
                 property bool dashboard: true
+                property bool clipboard: true
+                property bool launcher: true
+            }
+
+            // app launcher (SUPER+R). iconTheme: "" = system theme, or a theme folder name like "char-white"
+            property JsonObject launcher: JsonObject {
+                property string iconTheme: ""
             }
 
             // SUPER+D overlay. cards: which cards show, in order (on = shown)
@@ -115,6 +124,7 @@ Singleton {
                 property var cards: root.defaultCards
                 property string weatherCity: ""        // empty = weather card asks for a city
                 property string weatherUnits: "c"      // c | f
+                property bool buildNotify: true        // notification when an emerge finishes or fails
             }
 
             property JsonObject bar: JsonObject {
@@ -175,6 +185,10 @@ Singleton {
                 property bool visualizer: true      // cava ring around the album art
                 property int visualizerBars: 64
                 property int visualizerFps: 30
+                property string visualizerSource: "firefox"   // firefox (only Firefox's audio) | all (everything you hear)
+                property bool eqEnabled: false      // equalizer for Firefox's audio only (EqService)
+                property var eqGains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]   // dB at 31 63 125 250 500 1k 2k 4k 8k 16k
+                property string eqPreset: "flat"
                 property bool rotateArt: true       // spin the circular art while playing
             }
 
@@ -211,5 +225,9 @@ Singleton {
         const have = bar.widgets.map(x => x.id);
         const missing = defaultWidgets.filter(x => have.indexOf(x.id) < 0);
         if (missing.length) bar.widgets = bar.widgets.concat(missing.map(x => ({ id: x.id, section: "off" })));
+        // same for dashboard cards
+        const haveCards = dashboard.cards.map(x => x.id);
+        const newCards = defaultCards.filter(x => haveCards.indexOf(x.id) < 0);
+        if (newCards.length) dashboard.cards = dashboard.cards.concat(newCards.map(x => ({ id: x.id, on: x.on })));
     }
 }
